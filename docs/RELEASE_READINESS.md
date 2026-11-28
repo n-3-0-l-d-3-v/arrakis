@@ -109,32 +109,32 @@ Milestone: a real UDP backend for distrans; mentat in a separate OS process.
 | outputs | PDF: MuPDF 1.29 opens it, 1 page, 1 attachment, no warnings; SVG: no `<script>`; HTML report: no scripts, no external URLs, replay line present; `--json open` on PDF and SVG: `verified: true`, `authorship_checked: false` |
 | release packaging (Windows binary) | `scripts/package.py` zip and tar.gz are byte-identical across two runs; archive layout inspected; `scripts/smoke-test.sh` passes on the unpacked Windows archive |
 | doc links | 157 relative links in 40 Markdown files resolve |
-| workflow files | parse as YAML; logic reviewed by hand. **Not run**: they run only on GitHub |
+| CI on GitHub (PR #1 and `main` after merge) | integration tests plus quickstart on `ubuntu-latest`, `windows-latest` and `macos-latest`: all green; all nine standalone repos green |
+| Release workflow dry run (`workflow_dispatch` on `main`, run 46135447413) | checks job green; Windows x64, Linux x64 (musl), Linux ARM64 (musl, statically linked) and macOS ARM64 (Mach-O arm64) each built, packaged and passed `smoke-test.sh` on its own runner; draft-release job skipped as designed (tag only) |
 
 Not verified, and why:
 
-- **release.yml, audit.yml and the new ci.yml have never run**: they need a
-  push. The macOS, Linux x64 and Linux ARM64 binaries have therefore not
-  been built or executed anywhere yet. Run the Release workflow by hand
-  (workflow_dispatch) on the pushed branch before tagging.
+- **The tag-triggered release job** (checksums, attestation, draft release)
+  runs only on a `v*` tag; it first runs with the `v0.1.0` tag. The draft
+  it creates is reviewed by hand before publishing.
 - **`cargo audit`**: not run locally (cargo-audit is not installed here);
-  the audit workflow will run it.
+  the audit workflow runs it on GitHub.
 - **Docker**: not re-run this session (Docker Desktop is stopped; starting
   it needs the maintainer's OK). Last verified 2026-11-27; the Dockerfile
   is unchanged since.
-- **Linux and macOS quickstarts**: covered by CI (`ubuntu-latest` passed
-  on the last push of `main`; `macos-latest` is new and has not run).
 
 ## Release-readiness assessment
 
-**Ready to release once the GitHub-side steps pass**, not before:
+**Ready to release.** The GitHub-side checks have passed:
 
-1. Push the standalone repositories and the release branch; CI green on
-   Linux, Windows and macOS.
-2. A manual Release workflow run builds and smoke-tests all four targets.
-3. The GitHub settings in the maintainer's checklist are applied
-   (description, topics, Discussions, labels, private vulnerability
-   reporting, branch and tag rules).
+1. Standalone repositories and the release branch pushed; CI green on
+   Linux, Windows and macOS (PR #1, merged).
+2. The manual Release workflow run built and smoke-tested all four
+   targets.
+
+Still open, none blocking the tag: the GitHub settings in the maintainer's
+checklist (description, topics, Discussions, labels, private vulnerability
+reporting, branch and tag rules) and the Docker re-check.
 
 Code, tests, docs and packaging are in place: every class A item above is
 done, and no limitation is hidden or overstated. The project is honest

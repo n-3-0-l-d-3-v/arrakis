@@ -7,7 +7,7 @@ change behaviour; this is an experimental project.
 
 ## [Unreleased]
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-11-28
 
 The first public release. Everything below was built and tested before it;
 the per-subsystem history is in [docs/HISTORY.md](docs/HISTORY.md) and each
