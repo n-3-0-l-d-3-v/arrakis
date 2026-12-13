@@ -57,11 +57,21 @@ change does: `open` refuses it and exits 1.
 
 ## 3. Use it from a script (`--json`)
 
-`run`, `pack`, `inspect` and `open` accept `--json`. On success they print
+`demo`, `chaos`, `run`, `pack`, `inspect` and `open` accept `--json`. On success they print
 one JSON object on stdout. On failure, stdout is empty, a text error goes to
 stderr, and the exit code is 1.
 
+For a reproducible comparison, run `arrakis --json chaos --seed 7` twice.
+The same binary, program and options give identical JSON bytes. The
+report includes both results, the full artifact hash, the commit,
+consensus statistics and separate push and fetch counters. It omits
+wall-clock time. Add `--html report.html` to keep a human-readable
+report alongside the JSON.
+
 ```powershell
+$demo = .\arrakis.ps1 --json chaos --seed 7 | Out-String | ConvertFrom-Json
+$demo.consumer_result   # 775
+$demo.consensus.crashes
 $r = .\arrakis.ps1 --json run sum.ck | Out-String | ConvertFrom-Json
 $r.main      # 55
 $r.steps     # 135

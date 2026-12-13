@@ -49,7 +49,7 @@ If PowerShell says scripts are disabled, run `powershell -ExecutionPolicy Bypass
 | Demo | Command | What it shows |
 |---|---|---|
 | **A. The whole system** | `arrakis demo` | one program through all eight layers on a clean network, twelve numbered steps, each naming the layer that did it |
-| **B. The hostile network** | `arrakis chaos --seed 42` | the same under 15% loss plus duplication, reordering, corruption and truncation, with the cluster crashed and partitioned; same answer; the seed replays it byte for byte |
+| **B. The hostile network** | `arrakis chaos --seed 42` | the same under 15% loss plus duplication, reordering, corruption and truncation, with the cluster crashed and partitioned; same answer; add `--json` for byte-identical replay output |
 | **C. Sabotage** | `arrakis sabotage` | one bit flipped on the server, then a lying SQL registry: each is caught and nothing executes. Also `pack` / `tamper` / `open`: change one character of a program hidden in a PDF and it is refused |
 | **D. The individual systems** | `./arrakis.sh tour` | each subsystem's own tool: machine, kernel, wire, colony, vault, database, history; plus `arrakis run`, `arrakis artifact` |
 

@@ -14,7 +14,7 @@
 //! not paint it as a red NativeCommandError when redirected); only real errors
 //! go to stderr, and they always come with a non-zero exit code. `-q/--quiet`
 //! drops the status lines of `run` and `open`, leaving just the program's output.
-//! `--json` makes `run`, `pack`, `inspect` and `open` print one JSON object on
+//! `--json` makes `demo`, `chaos`, `run`, `pack`, `inspect` and `open` print one JSON object on
 //! stdout instead (failures stay a text `error:` line on stderr, exit code 1).
 //!
 //! Look (docs/design, direction A): colour only when stdout is a terminal and
@@ -92,7 +92,7 @@ struct Cli {
     /// Colour and box-drawing characters: auto = only on a terminal without NO_COLOR.
     #[arg(long, global = true, value_enum, default_value_t = ColorWhen::Auto)]
     color: ColorWhen,
-    /// run, pack, inspect, open: print one JSON object instead of text (for scripts).
+    /// demo, chaos, run, pack, inspect, open: print one JSON object instead of text (for scripts).
     #[arg(long, global = true)]
     json: bool,
     #[command(subcommand)]
@@ -285,7 +285,9 @@ fn demo(h: &Hostility, loss: f64, chaos: bool) -> Res {
         }
         None => "built-in demo: fact(6) + sum_to(10), recursion and a loop".to_string(),
     };
-    print!("{}", report::header(&s, &label, style()));
+    if !json() {
+        print!("{}", report::header(&s, &label, style()));
+    }
     let dir = workdir()?;
     let started = Instant::now();
     let outcome = s.run(dir.path()).map_err(|e| {
@@ -295,15 +297,18 @@ fn demo(h: &Hostility, loss: f64, chaos: bool) -> Res {
         )
     })?;
     let elapsed = started.elapsed();
-    print!("{}", report::stages(&outcome, style()));
+
     let program = h.program.as_ref().map(|p| p.display().to_string());
     let command = report::replay_command(h.seed, loss, chaos, program.as_deref());
-    let mut replay = command.clone();
-    replay.push_str("   reproduces this run exactly");
-    print!(
-        "{}",
-        report::summary(&s, &outcome, elapsed, &replay, style())
-    );
+    if !json() {
+        print!("{}", report::stages(&outcome, style()));
+        let mut replay = command.clone();
+        replay.push_str("   reproduces this run exactly");
+        print!(
+            "{}",
+            report::summary(&s, &outcome, elapsed, &replay, style())
+        );
+    }
     if let Some(path) = &h.html {
         let page = arrakis_integration::html::report(
             &s,
@@ -314,7 +319,9 @@ fn demo(h: &Hostility, loss: f64, chaos: bool) -> Res {
             &arrakis_integration::html::today_utc(),
         );
         fs::write(path, page).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
-        println!("wrote {} (open it in any browser)", path.display());
+        if !json() {
+            println!("wrote {} (open it in any browser)", path.display());
+        }
     }
     if let Some(v) = expect {
         if outcome.consumer_result != v {
@@ -324,7 +331,39 @@ fn demo(h: &Hostility, loss: f64, chaos: bool) -> Res {
             ));
         }
     }
+    // Emit only after all checks and optional disk writes succeed. Real time,
+    // terminal styling and local paths would make identical runs differ.
+    if json() {
+        emit(serde_json::json!({
+            "seed": s.seed, "loss": s.loss, "chaos": s.chaos,
+            "publisher_result": outcome.publisher_result,
+            "consumer_result": outcome.consumer_result,
+            "commit": outcome.commit.to_hex(),
+            "artifact_sha256": outcome.artifact_sha,
+            "artifact_bytes": outcome.artifact_bytes,
+            "capability_revoked": outcome.capability_revoked,
+            "push": network_json(&outcome.push_stats),
+            "fetch": network_json(&outcome.fetch_stats),
+            "consensus": {
+                "crashes": outcome.consensus_crashes,
+                "partition_drops": outcome.consensus_partition_drops,
+                "ticks": outcome.consensus_ticks,
+            },
+        }));
+    }
     Ok(())
+}
+
+fn network_json(stats: &sync::NetStats) -> serde_json::Value {
+    let a = &stats.client_to_server;
+    let b = &stats.server_to_client;
+    serde_json::json!({
+        "ticks": stats.ticks, "calls": stats.calls,
+        "sent": a.sent + b.sent, "delivered": a.delivered + b.delivered,
+        "dropped": a.dropped + b.dropped, "duplicated": a.duplicated + b.duplicated,
+        "reordered": a.reordered + b.reordered, "corrupted": a.corrupted + b.corrupted,
+        "truncated": a.truncated + b.truncated,
+    })
 }
 
 fn sabotage(seed: u64) -> Res {
