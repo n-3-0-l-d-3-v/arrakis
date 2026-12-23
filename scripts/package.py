@@ -29,7 +29,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # What a user needs to run and understand the binary. Not the source.
-FILES = ["README.md", "LICENSE", "CHANGELOG.md", "INSTALL.md", "SECURITY.md"]
+FILES = [
+    "README.md", "LICENSE", "CHANGELOG.md", "INSTALL.md", "SECURITY.md",
+    "docs/WORKFLOWS.md", "docs/DEMOS.md",
+]
 EXAMPLES = ["*.ck", "*.imcs"]
 
 

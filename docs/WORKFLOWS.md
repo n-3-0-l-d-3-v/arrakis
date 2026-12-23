@@ -1,7 +1,9 @@
 # Workflows: using ARRAKIS for something
 
-Practical recipes. Every command was run on Windows PowerShell 5.1 on
-2026-11-26, from the repository root, and the outputs shown are real.
+Run the examples from the repository root or the unpacked release folder.
+In a binary release, replace `.\arrakis.ps1` with `.\arrakis.exe` on
+Windows or `./arrakis` on Linux and macOS. Source-only commands require
+a checkout.
 Bash users: replace `.\arrakis.ps1` with `./arrakis.sh` and `\` with `/`.
 You can always call the CLI directly with `cargo run --release -- <command>`.
 

@@ -1,6 +1,6 @@
 [package]
 name = "arrakis-integration"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 description = "Phase 10: one operation traced through every ARRAKIS layer, and the `arrakis` front-door CLI"

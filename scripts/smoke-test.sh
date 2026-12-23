@@ -14,6 +14,13 @@ step() { echo "== $*"; }
 show() { printf '%s\n' "$1" | tail -n "$2"; }
 has() { case "$1" in *"$2"*) ;; *) echo "expected '$2' in the output"; exit 1 ;; esac; }
 
+step guides; test -s docs/WORKFLOWS.md && test -s docs/DEMOS.md || exit 1
+step replay
+"$A" --json chaos --seed 7 > "$tmp/first.json"
+"$A" --json chaos --seed 7 --html "$tmp/replay report.html" > "$tmp/second.json"
+test -s "$tmp/replay report.html"
+cmp "$tmp/first.json" "$tmp/second.json"
+has "$(cat "$tmp/first.json")" '"consumer_result": 775'
 step version;  "$A" --version
 step demo;     out=$("$A" --color never demo);          show "$out" 3; has "$out" "VERIFIED"
 step chaos;    out=$("$A" --color never chaos --seed 7); show "$out" 2; has "$out" "chaos --seed 7"

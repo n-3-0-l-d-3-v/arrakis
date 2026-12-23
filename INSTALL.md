@@ -35,8 +35,8 @@ the archive before running anything in it.
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS      # macOS: shasum -a 256 --check --ignore-missing SHA256SUMS
-tar -xzf arrakis-0.1.0-aarch64-apple-darwin.tar.gz
-cd arrakis-0.1.0-aarch64-apple-darwin
+tar -xzf arrakis-0.1.1-aarch64-apple-darwin.tar.gz
+cd arrakis-0.1.1-aarch64-apple-darwin
 ./arrakis demo
 ```
 
@@ -47,9 +47,9 @@ notarised.
 **Windows (PowerShell)**
 
 ```powershell
-(Get-FileHash .\arrakis-0.1.0-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash   # compare with SHA256SUMS
-Expand-Archive .\arrakis-0.1.0-x86_64-pc-windows-msvc.zip -DestinationPath .
-cd .\arrakis-0.1.0-x86_64-pc-windows-msvc
+(Get-FileHash .\arrakis-0.1.1-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash   # compare with SHA256SUMS
+Expand-Archive .\arrakis-0.1.1-x86_64-pc-windows-msvc.zip -DestinationPath .
+cd .\arrakis-0.1.1-x86_64-pc-windows-msvc
 .\arrakis.exe demo
 ```
 
@@ -59,7 +59,7 @@ The binary is not code-signed, so SmartScreen may warn the first time.
 ties it to the workflow run and commit that built it. With the GitHub CLI:
 
 ```bash
-gh attestation verify arrakis-0.1.0-x86_64-unknown-linux-musl.tar.gz --repo n-3-0-l-d-3-v/arrakis
+gh attestation verify arrakis-0.1.1-x86_64-unknown-linux-musl.tar.gz --repo n-3-0-l-d-3-v/arrakis
 ```
 
 **What is in the archive:** the `arrakis` executable, `examples/` (five

@@ -5,7 +5,19 @@ All notable changes to ARRAKIS are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may
 change behaviour; this is an experimental project.
 
-## [Unreleased]
+## [0.1.1] - Unreleased
+
+### Added
+
+- `arrakis --json demo` and `arrakis --json chaos` emit deterministic JSON
+  for seeded runs. Use `--html FILE` alongside JSON to save a readable report.
+- Binary archives include the workflow guide and demo notes.
+
+### Security
+
+- Updated the locked serde_json dependency to 1.0.157 for RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
+- Includes the post-0.1.0 rustix update to 1.1.6 for RUSTSEC-2026-0486.
 
 ## [0.1.0] - 2026-11-28
 
