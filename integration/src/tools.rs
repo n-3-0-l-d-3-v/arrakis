@@ -113,7 +113,7 @@ pub fn open(bytes: &[u8], memory: usize, steps: u64) -> R<Opened> {
         payload_sha: artifact::sha256_hex(&payload),
         payload_bytes: payload.len(),
         program,
-        output: machine.output.clone(),
+        output: machine.output,
         exit,
         ret: machine.regs.get(codegen::regalloc::RET_REG) as i64,
         steps: machine.trace.steps.len(),

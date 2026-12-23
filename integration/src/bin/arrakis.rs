@@ -22,7 +22,7 @@
 //! terminal. Redirected output is the plain ASCII it always was.
 
 use std::fs;
-use std::io::IsTerminal;
+use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -166,6 +166,7 @@ enum Command {
     /// Verify a PDF/SVG container, then run its program in mentat's sandbox.
     Open {
         file: PathBuf,
+        /// Guest memory in bytes (maximum 64 MiB).
         #[arg(long, default_value_t = tools::SANDBOX_MEMORY)]
         mem_size: usize,
         #[arg(long, default_value_t = tools::SANDBOX_STEPS)]
@@ -251,12 +252,32 @@ fn main() -> ExitCode {
     }
 }
 
+// Bound the actual stream, including files that grow after opening.
+fn read_limited(path: &Path, mib: u64) -> Result<Vec<u8>, String> {
+    let limit = mib << 20;
+    let error = |e| format!("cannot read {}: {e}", path.display());
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .map_err(error)?
+        .take(limit + 1)
+        .read_to_end(&mut bytes)
+        .map_err(error)?;
+    if bytes.len() as u64 > limit {
+        return Err(format!(
+            "{} exceeds the {mib} MiB input limit",
+            path.display()
+        ));
+    }
+    Ok(bytes)
+}
+
 fn read(path: &Path) -> Result<String, String> {
-    fs::read_to_string(path).map_err(|e| format!("cannot read {}: {e}", path.display()))
+    String::from_utf8(read_limited(path, 1)?)
+        .map_err(|e| format!("{} must be UTF-8: {e}", path.display()))
 }
 
 fn read_bytes(path: &Path) -> Result<Vec<u8>, String> {
-    fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))
+    read_limited(path, 16)
 }
 
 fn workdir() -> Result<tempfile::TempDir, String> {
@@ -431,7 +452,10 @@ fn examples(dir: &Path, seed: u64, loss: f64) -> Res {
                 dir.display()
             )
         })?
-        .filter_map(|e| e.ok().map(|e| e.path()))
+        .map(|entry| entry.map(|e| e.path()))
+        .collect::<std::io::Result<Vec<_>>>()
+        .map_err(|e| format!("cannot enumerate {}: {e}", dir.display()))?
+        .into_iter()
         .filter(|p| p.extension().is_some_and(|x| x == "ck"))
         .collect();
     files.sort();
@@ -675,6 +699,9 @@ fn inspect(file: &Path, full: bool) -> Res {
 }
 
 fn open(file: &Path, mem: usize, steps: u64) -> Res {
+    if mem > 64 << 20 {
+        return Err("--mem-size must be at most 67108864 bytes (64 MiB)".into());
+    }
     let bytes = read_bytes(file)?;
     let o = tools::open(&bytes, mem, steps)
         .map_err(|e| format!("{}: {} -- refused, nothing was run", file.display(), e.0))?;
