@@ -61,3 +61,15 @@ fn step_trap_is_distinct_from_invalid_container_and_can_be_retried() {
         42
     );
 }
+
+#[test]
+fn json_never_emits_text_or_a_failed_expectation_as_success() {
+    for command in ["examples", "sabotage"] {
+        refuses(&[command], "--json supports");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("wrong.ck");
+    fs::write(&src, "// expect: 1\nfn main() -> i64 { return 42; }").unwrap();
+    refuses(&["run", src.to_str().unwrap()], "returned 42");
+    refuses(&["chaos", "--loss", "NaN"], "--loss");
+}

@@ -26,7 +26,24 @@ pub fn replay_command(seed: u64, loss: f64, chaos: bool, program: Option<&str>) 
         )
     };
     if let Some(p) = program {
-        c.push_str(&format!(" --program {p}"));
+        // Keep ordinary paths readable. Quote arguments for PowerShell on
+        // Windows and POSIX shells elsewhere, including literal apostrophes.
+        if p.starts_with('-') {
+            c.push_str(" --program=");
+        } else {
+            c.push_str(" --program ");
+        }
+        if !p.is_empty()
+            && p.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"./_-".contains(&b))
+        {
+            c.push_str(p);
+        } else {
+            let quote = if cfg!(windows) { "''" } else { "'\\''" };
+            c.push('\'');
+            c.push_str(&p.replace('\'', quote));
+            c.push('\'');
+        }
     }
     c
 }
@@ -218,6 +235,18 @@ pub fn summary(
 #[cfg(test)]
 mod tests {
     use super::replay_command;
+
+    #[test]
+    fn replay_preserves_a_single_program_argument() {
+        let quoted = replay_command(1, 0.0, false, Some("A's $x & B.ck"));
+        let expected = if cfg!(windows) {
+            " 'A''s $x & B.ck'"
+        } else {
+            " 'A'\\''s $x & B.ck'"
+        };
+        assert_eq!(quoted, format!("arrakis demo --seed 1 --program{expected}"));
+        assert!(replay_command(1, 0.0, false, Some("-a.ck")).ends_with("--program=-a.ck"));
+    }
 
     /// Audit finding (Phase 7): `demo --chaos` used to print `arrakis chaos`
     /// (15% loss) as its replay, and `chaos --loss 0.3` dropped the loss.

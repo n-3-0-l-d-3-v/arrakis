@@ -81,7 +81,7 @@ macro_rules! status {
 #[command(
     name = "arrakis",
     version,
-    about = "THE IMPOSSIBLE COMPUTER: eight subsystems, each built without one thing \
+    about = "THE IMPOSSIBLE COMPUTER: nine subsystems, each built without one thing \
              ordinary computers rely on, working as one.",
     after_help = "Start here:  arrakis demo   then   arrakis chaos   then   arrakis sabotage"
 )]
@@ -92,7 +92,7 @@ struct Cli {
     /// Colour and box-drawing characters: auto = only on a terminal without NO_COLOR.
     #[arg(long, global = true, value_enum, default_value_t = ColorWhen::Auto)]
     color: ColorWhen,
-    /// demo, chaos, run, pack, inspect, open: print one JSON object instead of text (for scripts).
+    /// demo, chaos, run, pack, inspect, open, tamper: print one JSON object instead of text (for scripts).
     #[arg(long, global = true)]
     json: bool,
     #[command(subcommand)]
@@ -200,6 +200,15 @@ fn main() -> ExitCode {
     };
     FANCY_COLOR.store(color, Ordering::Relaxed);
     FANCY_UNICODE.store(unicode, Ordering::Relaxed);
+    if cli.json
+        && matches!(
+            cli.command,
+            Command::Examples { .. } | Command::Sabotage { .. }
+        )
+    {
+        eprintln!("error: --json supports demo, chaos, run, pack, inspect, open and tamper");
+        return ExitCode::FAILURE;
+    }
     let result = match cli.command {
         Command::Demo { h, chaos } => demo(&h, h.loss.unwrap_or(0.0), chaos),
         Command::Chaos { h } => demo(&h, h.loss.unwrap_or(0.15), true),
@@ -547,6 +556,13 @@ fn run(file: &Path) -> Res {
     if json() {
         let e = exit.map_err(|t| format!("trapped after {steps} steps: {t}"))?;
         let expect = tools::expected_value(&src);
+        if let Some(v) = expect {
+            if v != ret {
+                return Err(format!(
+                    "the program says `// expect: {v}` but returned {ret}"
+                ));
+            }
+        }
         emit(serde_json::json!({
             "file": file.display().to_string(),
             "kind": if kind == SourceKind::Chakobsa { "chakobsa" } else { "assembly" },
@@ -558,12 +574,7 @@ fn run(file: &Path) -> Res {
             "bytecode_bytes": payload.len(),
             "elapsed_ms": elapsed.as_secs_f64() * 1e3,
         }));
-        return match expect {
-            Some(v) if v != ret => Err(format!(
-                "the program says `// expect: {v}` but returned {ret}"
-            )),
-            _ => Ok(()),
-        };
+        return Ok(());
     }
     for line in &machine.output {
         println!("{line}");
@@ -761,6 +772,14 @@ fn tamper(file: &Path, output: &Path) -> Res {
     let bad = tools::tamper(&bytes).map_err(|e| e.0)?;
     let changed = bytes.iter().zip(&bad).filter(|(a, b)| a != b).count();
     fs::write(output, &bad).map_err(|e| format!("cannot write {}: {e}", output.display()))?;
+    if json() {
+        emit(serde_json::json!({
+            "file": file.display().to_string(),
+            "output": output.display().to_string(),
+            "bytes_changed": changed,
+        }));
+        return Ok(());
+    }
     println!(
         "wrote {}: {} byte changed inside the hidden program; the document itself still opens normally",
         output.display(),

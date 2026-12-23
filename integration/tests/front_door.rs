@@ -153,6 +153,9 @@ fn json_output_is_parseable_and_failures_stay_failures() {
         bad.as_os_str(),
     ]);
     assert!(out.status.success());
+    let tampered: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(tampered["bytes_changed"], 1);
+    assert_eq!(tampered["output"], bad.to_str().unwrap());
     let out = call(&["open".as_ref(), bad.as_os_str()]);
     assert_eq!(out.status.code(), Some(1));
     assert!(out.stdout.is_empty());
