@@ -59,9 +59,17 @@ change does: `open` refuses it and exits 1.
 
 ## 3. Use it from a script (`--json`)
 
-`demo`, `chaos`, `run`, `pack`, `inspect` and `open` accept `--json`. On success they print
+`demo`, `chaos`, `run`, `pack`, `inspect`, `open` and `tamper` accept `--json`. On success they print
 one JSON object on stdout. On failure, stdout is empty, a text error goes to
-stderr, and the exit code is 1.
+stderr, and the exit code is 1 for runtime errors or 2 for argument parsing errors.
+Use text output for `examples` and `sabotage`. In JSON mode, `tamper` reports
+`file`, `output` and `bytes_changed`.
+
+The CLI reads up to 1 MiB of UTF-8 source or 16 MiB of container data.
+`open --mem-size` accepts up to 67108864 bytes (64 MiB) of guest memory.
+These limits do not cap host memory. The VM keeps a trace of executed
+instructions, so lower `--step-budget` for long-running programs.
+Replay lines quote program paths for PowerShell on Windows and POSIX shells elsewhere.
 
 For a reproducible comparison, run `arrakis --json chaos --seed 7` twice.
 The same binary, program and options give identical JSON bytes. The

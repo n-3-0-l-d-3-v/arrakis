@@ -13,6 +13,13 @@ change behaviour; this is an experimental project.
   for seeded runs. Use `--html FILE` alongside JSON to save a readable report.
 - Binary archives include the workflow guide and demo notes.
 
+### Fixed
+
+- Quoted replay paths and kept JSON stdout empty on failed run expectations.
+  `tamper --json` reports the changed byte count. Text-only commands reject `--json`.
+- Bounded CLI reads and guest memory requests and removed a copy of VM output.
+- Updated serde, serde_core and serde_derive to 1.0.230 to avoid yanked versions.
+
 ### Security
 
 - Updated the locked serde_json dependency to 1.0.157 for RUSTSEC-2026-0649,
